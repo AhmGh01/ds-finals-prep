@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#17202C"/>
+<g transform="translate(256 256) scale(1) translate(-256 -256)">
+<text x="256" y="300" text-anchor="middle" font-family="Inter Display, Inter, system-ui, sans-serif" font-weight="800" font-size="230" letter-spacing="-10" fill="#FFFFFF">DS</text>
+<rect x="118" y="352" width="80" height="22" rx="11" fill="#7D9DF5"/><rect x="216" y="352" width="80" height="22" rx="11" fill="#E683A9"/><rect x="314" y="352" width="80" height="22" rx="11" fill="#EFA25B"/>
+</g></svg>
