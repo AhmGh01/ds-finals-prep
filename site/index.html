@@ -69,6 +69,7 @@
 [data-course="DS550"] { --accent: var(--c550); --accent-soft: var(--c550-soft); }
 [data-course="DS610"] { --accent: var(--c610); --accent-soft: var(--c610-soft); }
 [data-course="DS620"] { --accent: var(--c620); --accent-soft: var(--c620-soft); }
+[data-course="DS620SS"] { --accent: var(--c620); --accent-soft: var(--c620-soft); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -844,6 +845,7 @@ ol.judge-list { padding-inline-start: 22px; margin: 8px 0; }
 [data-course="DS550"] { --accent: var(--c550); --accent-soft: var(--c550-soft); }
 [data-course="DS610"] { --accent: var(--c610); --accent-soft: var(--c610-soft); }
 [data-course="DS620"] { --accent: var(--c620); --accent-soft: var(--c620-soft); }
+[data-course="DS620SS"] { --accent: var(--c620); --accent-soft: var(--c620-soft); }
 [data-course="CDMP"] { --accent: var(--cMP); --accent-soft: var(--cMP-soft); }
 [data-course="DATAPLUS"] { --accent: var(--cDP); --accent-soft: var(--cDP-soft); }
 [data-course="SDAIA"] { --accent: var(--cSD); --accent-soft: var(--cSD-soft); }
@@ -2527,7 +2529,7 @@ body.sv-over-open { overflow: hidden; }
   // ---------- state, side bar and top bar ----------
   var S = { view: 'home', code: null, tab: 'bank', mode: P.prefs.mode === 'essays' ? 'essays' : 'mcq', scope: 'all', query: '' };
   function setCourse(code) { S.code = code; if (code) document.body.setAttribute('data-course', code); else document.body.removeAttribute('data-course'); renderTop(); }
-  function towerKey(code) { return { DATAPLUS: 'DP', SDAIA: 'SD', ENG: 'EN', CDMP: 'MP' }[code] || String(code).slice(2); }
+  function towerKey(code) { return { DATAPLUS: 'DP', SDAIA: 'SD', ENG: 'EN', CDMP: 'MP', DS620SS: '620' }[code] || String(code).slice(2); }
   function renderTop() {
     if (!INDEX) return;
     var T = locked() ? null : towerList();
@@ -2535,7 +2537,7 @@ body.sv-over-open { overflow: hidden; }
       var t = T && T[i], big = c.hidden && c.short ? c.short : c.code;
       return '<button class="chip-course" type="button" data-go="' + c.code + '" aria-current="' + (S.code === c.code) + '" style="--accent:var(--c' + towerKey(c.code) + ')">' +
         '<i class="cc-dot" aria-hidden="true"></i><span class="cc-name"><b>' + esc(big) + '</b>' + (c.hidden ? '' : '<small>' + esc(c.short || '') + '</small>') + '</span>' +
-        (t ? '<span class="cc-n" title="Floors built">' + t.built + '/' + t.floors.length + '</span>' : '') + '</button>';
+        (t && t.floors.length ? '<span class="cc-n" title="Floors built">' + t.built + '/' + t.floors.length + '</span>' : '') + '</button>';
     }).join('');
     renderStreak(); renderAccount(); renderTimeChip(); renderDue();
   }
@@ -2722,7 +2724,7 @@ body.sv-over-open { overflow: hidden; }
       fitAll();
       return;
     }
-    var T = towerList(), sum = citySum(T), td = timeData();
+    var T = towerList().filter(hasFloors), sum = citySum(T), td = timeData();
     var html = resumeBanner() + '<div class="hgrid"><div class="hmain">';
     html += '<section class="panel city-hero" aria-label="Your city: one tower per course">' + cityBox(T, { h: T.length > 3 ? 560 : 540, band: 118 }) + heroChips(sum) + '</section>';
     html += cityLegend(T);
@@ -3016,12 +3018,13 @@ body.sv-over-open { overflow: hidden; }
     if (isLang(code)) return langCourse(code, tab);
     setCourse(code); S.view = 'course'; if (tab) S.tab = tab; window.scrollTo(0, 0);
     if ((S.tab === 'slides' && !slidesMeta(code)) || S.tab === 'mid') S.tab = 'bank';   // a tab this course does not have ('mid' is a tab of the first versions)
-    var c = courseMeta(code), d = course(code), t = counts(code);
+    var c = courseMeta(code), d = course(code), t = counts(code), noBank = !t.mcq && !t.essays;
+    if (noBank && S.tab === 'bank') S.tab = 'cards';   // a section of flashcards only opens on its cards
     var nQuiz = examsOf(code, 'quiz').length, nWrong = wrongItems(code).length, nSaved = savedItems(code).length;
     var html = '<div class="crumbs"><button type="button" data-home>All courses</button><span class="sep">/</span><span>' + code + '</span></div>' +
       '<section class="course-head"><span class="course-code">' + code + '</span><h1>' + esc(c.name) + '</h1>' + examLine(code) + '</section>';
     html += '<nav class="tabs" role="tablist" aria-label="Sections">' +
-      tabBtn('bank', 'Question Bank', t.mcq + t.essays) + (nQuiz ? tabBtn('quiz', 'Quizzes', nQuiz) : '') +
+      (noBank ? '' : tabBtn('bank', 'Question Bank', t.mcq + t.essays)) + (nQuiz ? tabBtn('quiz', 'Quizzes', nQuiz) : '') +
       (d.essentials && d.essentials.length ? tabBtn('ess', 'Before the exam', d.essentials.length) : '') +
       tabBtn('cards', 'Flashcards', t.cards) + (slidesMeta(code) ? tabBtn('slides', 'Slides', fmtNum(slidesMeta(code).n)) : '') + tabBtn('wrong', 'Mistakes', nWrong, nWrong ? 'warn' : '') + tabBtn('saved', 'Saved', nSaved) + '</nav>';
     if (S.tab === 'bank') html += bankView(code, d, t);
@@ -4419,6 +4422,7 @@ body.sv-over-open { overflow: hidden; }
     if (m.pool != null) return m.pool + (o ? m.poolO || 0 : 0);
     return (m.mcq || 0) + (o ? m.mcqO || 0 : 0);
   }
+  function hasFloors(t) { return t.floors.length > 0; }   // a section of flashcards only (no question bank) has no tower in the city
   function towerList(ghost) {
     var PM = ghost ? {} : progressMap(), o = showOOS();
     return INDEX.courses.map(function (c) {
@@ -4598,7 +4602,7 @@ body.sv-over-open { overflow: hidden; }
   function cityView() {
     if (locked()) return home();
     NAV++; S.view = 'city'; setCourse(null); window.scrollTo(0, 0);
-    var T = towerList(), sum = citySum(T);
+    var T = towerList().filter(hasFloors), sum = citySum(T);
     var html = '<section class="panel city-hero big">' + cityBox(T, { h: 640, band: 104 }) + heroChips(sum) + '</section>' + cityLegend(T);
     html += '<p class="legend city-key"><span class="key lit"><i></i>Built · 80%+ correct</span><span class="key part"><i></i>Under construction · brightness = share correct</span><span class="key plan"><i></i>Not started</span><span class="legend-note">Tap a floor to practise that module: questions you have not tried come first, then your mistakes.</span></p>';
     html += '<div class="floor-grid">' + T.map(function (t) {
@@ -4637,7 +4641,7 @@ body.sv-over-open { overflow: hidden; }
   function trackView() {
     if (locked()) return home();
     NAV++; S.view = 'track'; setCourse(null); window.scrollTo(0, 0);
-    var T = towerList(), w = wrongCount(), due = dueIds(null), dq = due.filter(function (d) { return d.k === 'q'; }).length, dc = due.length - dq;
+    var T = towerList().filter(hasFloors), w = wrongCount(), due = dueIds(null), dq = due.filter(function (d) { return d.k === 'q'; }).length, dc = due.length - dq;
     var html = resumeBanner() + '<section class="track-tools">' +
       toolBtn('sim', 'Exam simulator', 'Timed paper, answers revealed at the end, score by module', 'clock') +
       '<button type="button" class="tool" data-review="q"' + (dq ? '' : ' disabled') + '>' + ICON.review + '<span><b>Daily review · ' + dq + '</b><span>Questions due today' + (dc ? ' · ' + pl(dc, 'card') + ' in Flashcards' : '') + '</span></span></button>' +
